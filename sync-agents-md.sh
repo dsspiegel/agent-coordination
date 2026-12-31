@@ -65,6 +65,15 @@ generated_block_file="$(mktemp)"
 updated_file="$(mktemp)"
 trap 'rm -f "$generated_block_file" "$updated_file"' EXIT
 
+# Keep the installed and repository workflows identical.
+if [[ "${REMOVE_MODE:-0}" != 1 ]]; then
+  if ! grep -Fxq '<!-- workflow:start -->' "$COORD_SKILL_FILE" ||
+     ! grep -Fxq '<!-- workflow:end -->' "$COORD_SKILL_FILE"; then
+    echo "error: install the current coordination guide with install.sh before syncing" >&2
+    exit 2
+  fi
+fi
+
 render_managed_block() {
   {
     echo "$BEGIN_MARKER"
@@ -74,13 +83,12 @@ render_managed_block() {
     echo "Do not edit inside these markers; re-run the script instead."
     echo
     echo "### Required Workflow"
-    echo "1. FIRST action in any session: read \`agent-actions.md\` in the repo root. If it does not exist, create it before doing anything else using the bootstrap pattern in \`$COORD_SKILL_FILE\`."
-    echo "2. LAST action before finishing: append a log entry to \`agent-actions.md\` with summary, details, blockers, and next steps."
-    echo "3. Do not silently undo another agent's approach; document reasoning for significant approach changes in the log first."
+    sed -n '/^<!-- workflow:start -->$/,/^<!-- workflow:end -->$/{ /^<!-- workflow:/d; p; }' "$COORD_SKILL_FILE"
+    echo "- See the protocol under Source Of Truth for posting format, fallback and examples."
     echo
     echo "### Scope"
     echo "- Applies to all agents working in this repository."
-    echo "- Treat this as the default behavior, not an opt-in workflow."
+    echo "- Use project-specific assignments before generic development profile defaults."
     echo
     echo "### Source Of Truth"
     echo "- \`$COORD_SKILL_FILE\`"

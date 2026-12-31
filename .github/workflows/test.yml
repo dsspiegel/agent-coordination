@@ -23,12 +23,17 @@ jobs:
           mkdir -p ~/.agent-skills
           mkdir -p ~/.claude ~/.gemini ~/.codex ~/.aider ~/.continue
           
+      - name: Test conversation tags, identity and boards
+        run: python3 test-session.py
+
       - name: Run Install Script
         run: bash install.sh
         
       - name: Verify Install
         run: |
           test -f ~/.agent-skills/agent-coordination.md
+          test -f ~/.agent-skills/agent-board.py
+          test -f ~/.agent-skills/agent-session.py
           test -L ~/.claude/agent-coordination.md
           test -L ~/.continue/agent-coordination.md
           
@@ -153,6 +158,8 @@ jobs:
       - name: Verify Uninstall
         run: |
           test ! -f ~/.agent-skills/agent-coordination.md
+          test ! -f ~/.agent-skills/agent-board.py
+          test ! -f ~/.agent-skills/agent-session.py
           test ! -L ~/.claude/agent-coordination.md
           test ! -f ~/.agent-skills/agent-dev-env.md
           test ! -L ~/.gemini/agent-dev-env.md

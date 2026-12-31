@@ -54,6 +54,15 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
+# Keep the installed and repository workflows identical.
+if [[ "${REMOVE_MODE:-0}" != 1 ]]; then
+  if ! grep -Fxq '<!-- workflow:start -->' "$COORD_SKILL_FILE" ||
+     ! grep -Fxq '<!-- workflow:end -->' "$COORD_SKILL_FILE"; then
+    echo "error: install the current coordination guide with install.sh before syncing" >&2
+    exit 2
+  fi
+fi
+
 render_managed_block() {
   local output_file="$1"
   {
@@ -64,10 +73,8 @@ render_managed_block() {
     echo "Do not edit inside these markers; re-run the installer/setup scripts instead."
     echo
     echo "### Required Workflow"
-    echo "- Your FIRST action in any session: read \`agent-actions.md\` in the project root. If the file does not exist, create it before doing anything else — even in new or empty projects."
-    echo "- Your LAST action before finishing: append a log entry to \`agent-actions.md\` summarizing what you did, any blockers, and suggested next steps."
-    echo "- Do not silently undo another agent's approach; document reasoning in \`agent-actions.md\` first."
-    echo "- For the full protocol (log format, bootstrap template, handoff/review procedures), read the Source Of Truth files below."
+    sed -n '/^<!-- workflow:start -->$/,/^<!-- workflow:end -->$/{ /^<!-- workflow:/d; p; }' "$COORD_SKILL_FILE"
+    echo "- See the protocol under Source Of Truth for posting format, fallback and examples."
     echo
     echo "### Source Of Truth"
     if [[ -f "$COORD_SKILL_FILE" ]]; then
@@ -207,13 +214,14 @@ upsert_managed_block() {
 TARGETS=(
   "Codex CLI|codex|$HOME/.codex|AGENTS.md"
   "Claude Code|claude|$HOME/.claude|CLAUDE.md"
-  "Gemini CLI|gemini|$HOME/.gemini|GEMINI.md"
+  "Antigravity / Gemini CLI|gemini|$HOME/.gemini|GEMINI.md"
 )
 
 CHANGED=0
 for entry in "${TARGETS[@]}"; do
   IFS='|' read -r agent cmd config_dir instruction_file <<< "$entry"
-  if [[ -d "$config_dir" ]] || command -v "$cmd" >/dev/null 2>&1; then
+  if [[ -d "$config_dir" ]] || command -v "$cmd" >/dev/null 2>&1 ||
+     { [[ "$cmd" == gemini ]] && command -v agy >/dev/null 2>&1; }; then
     mkdir -p "$config_dir"
     target_file="${config_dir}/${instruction_file}"
 
