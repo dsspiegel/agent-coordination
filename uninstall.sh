@@ -19,6 +19,9 @@ echo ""
 
 REMOVED=0
 
+# Keep the local session registry across reinstalls.
+rm -f "$SKILL_DIR/agent-session.py" "$SKILL_DIR/agent-board.py"
+
 # Remove symlinks from agent directories
 for agent_info in "${AGENTS[@]}"; do
   IFS='|' read -r agent config_dir <<< "$agent_info"

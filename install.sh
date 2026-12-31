@@ -9,6 +9,7 @@ SKILL_URL="https://raw.githubusercontent.com/dsspiegel/agent-coordination/main/A
 # Note: 'Continue' doesn't use a command check because 'continue' is a Bash keyword.
 AGENTS=(
   "Claude Code|claude|${HOME}/.claude"
+  "Antigravity|agy|${HOME}/.gemini"
   "Gemini CLI|gemini|${HOME}/.gemini"
   "Codex CLI|codex|${HOME}/.codex"
   "Aider|aider|${HOME}/.aider"
@@ -21,8 +22,17 @@ echo ""
 
 # Create shared skill directory and download
 mkdir -p "${SKILL_DIR}"
-echo "Downloading skill file..."
-curl -fsSL "${SKILL_URL}" -o "${SKILL_DIR}/${SKILL_FILE}"
+echo "Installing shared guide and helpers..."
+SOURCE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+if [[ -n "${BASH_SOURCE[0]}" && -f "$SOURCE_DIR/agent-session.py" && -f "$SOURCE_DIR/AGENT-COORDINATION.md" ]]; then
+  cp "$SOURCE_DIR/agent-board.py" "$SKILL_DIR/agent-board.py"
+  cp "$SOURCE_DIR/agent-session.py" "$SKILL_DIR/agent-session.py"
+  cp "$SOURCE_DIR/AGENT-COORDINATION.md" "$SKILL_DIR/$SKILL_FILE"
+else
+  curl -fsSL "${SKILL_URL%/*}/agent-board.py" -o "$SKILL_DIR/agent-board.py"
+  curl -fsSL "${SKILL_URL%/*}/agent-session.py" -o "$SKILL_DIR/agent-session.py"
+  curl -fsSL "$SKILL_URL" -o "$SKILL_DIR/$SKILL_FILE"
+fi
 echo "✓ Saved to ${SKILL_DIR}/${SKILL_FILE}"
 echo ""
 
@@ -85,7 +95,7 @@ echo "Syncing global instruction entry points..."
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SYNC_HELPER_URL="https://raw.githubusercontent.com/dsspiegel/agent-coordination/main/sync-helper.sh"
 
-if [[ -f "${SCRIPT_DIR}/sync-helper.sh" ]]; then
+if [[ -n "${BASH_SOURCE[0]}" && -f "${SCRIPT_DIR}/sync-helper.sh" ]]; then
   source "${SCRIPT_DIR}/sync-helper.sh"
 elif command -v curl &> /dev/null; then
   TMP_HELPER="$(mktemp)"
@@ -118,7 +128,7 @@ if [[ -t 0 ]]; then
   if [[ "$setup_pref" =~ ^[Yy] ]]; then
     SETUP_DEV_ENV_URL="${SETUP_DEV_ENV_URL:-https://raw.githubusercontent.com/dsspiegel/agent-coordination/main/setup-dev-env.sh}"
 
-    if [[ -f "${SCRIPT_DIR}/setup-dev-env.sh" ]]; then
+    if [[ -n "${BASH_SOURCE[0]}" && -f "${SCRIPT_DIR}/setup-dev-env.sh" ]]; then
       bash "${SCRIPT_DIR}/setup-dev-env.sh"
     elif command -v curl &> /dev/null; then
       (

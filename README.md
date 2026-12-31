@@ -1,91 +1,61 @@
 # Agent Coordination
 
-A shared protocol for coordinating multiple AI coding agents (Claude Code, Gemini CLI, Codex, Aider, etc.) working on the same project.
+Give agents and humans a shared Markdown journal across sessions. When a question needs a reply, open a project message board. No service or background job is required.
 
-## The Problem
+## Quick start
 
-When you use multiple AI coding agents on a project — switching between them, or using one to review another's work — they don't share context. One agent doesn't know what the other tried, what failed, or why certain decisions were made.
+Run `bash install.sh` from this checkout or use the installer from GitHub.
 
-## The Solution
-
-A simple, tool-agnostic protocol where agents maintain a shared `agent-actions.md` log in your project root. Each agent documents what it did, what blocked it, and what comes next.
-
-## Install
-
-From a local clone:
-
-```bash
-./install.sh
-```
-
-Or run it directly from GitHub:
-
-```bash
+```sh
 curl -fsSL https://raw.githubusercontent.com/dsspiegel/agent-coordination/main/install.sh | bash
 ```
 
-The installer will:
-1. Download the skill file to `~/.agent-skills/`
-2. Detect which agents you have installed (Claude Code, Gemini CLI, Codex, Aider, Continue)
-3. Symlink the skill file into each agent's config directory
-4. Create or update managed instruction blocks in:
-   - `~/.codex/AGENTS.md`
-   - `~/.claude/CLAUDE.md`
-   - `~/.gemini/GEMINI.md`
+The installer copies [the protocol](AGENT-COORDINATION.md) and two Python 3 helpers to `~/.agent-skills/`. It links detected agent directories and updates the managed instructions in `~/.codex/AGENTS.md`, `~/.claude/CLAUDE.md` and `~/.gemini/GEMINI.md` (Antigravity and Gemini CLI). Start a fresh session to pick up changes. Existing project instructions outside managed blocks stay in place.
 
-## What Agents Will Do
+## Everyday use
 
-Once installed, agents following this protocol will:
+| File | When to use it | What to write |
+| --- | --- | --- |
+| `agent-actions.md` | Every workspace, including solo projects | What changed, why, what failed and what to do next |
+| `agent-messages.md` | First substantive exchange in a project | A question, review request, objection, reply or outcome |
+| Project files | Work that others need to use or verify | Code, decisions, evidence and documentation |
 
-- **Read `agent-actions.md`** before starting work
-- **Log significant actions** with context and reasoning
-- **Document blockers** and failed approaches (so the next agent doesn't repeat them)
-- **Write clean handoffs** when stopping mid-task
-- **Note disagreements** before changing another agent's approach
+Ask in ordinary language. No exact phrase or slash command is required.
 
-## Example Log Entry
+- “Open a message board for this project and ask Claude Code to review the solver.”
+- “Check the board for questions for me.”
+- “Reply on the board with the test results.”
+- “Close my thread with a link to the fix.”
 
-```markdown
-## 2026-03-05 10:15 AM PST; Gemini CLI (Gemini 2.5 Pro)
+Name the project if the workspace contains several. The board is local to the shared working copy. The recipient sees a request when they check it. Posting never launches another agent. To list open questions without posting, run this in the project directory or pass a directory as an argument.
 
-### Summary
-Initialized Express backend and added React frontend.
-
-### Details
-- Scaffolded Node server in `/backend` and React app in `/frontend`.
-- Added `POST /api/login` endpoint.
-
-### Blockers / Challenges
-- Frontend fetch to `/api/login` is failing due to CORS. 
-- Added basic `cors()` middleware but it's rejecting the request because the frontend is sending credentials (cookies).
-- Handoff due to hitting session limits.
-
-### Next Steps
-- Need to properly configure CORS to accept credentials without using a wildcard `*` origin.
-
----
-
-## 2026-03-05 11:30 AM PST; Claude Code (Claude 3.7 Sonnet -> Opus 4.6)
-
-### Summary
-Fixed CORS authentication error between frontend and backend.
-
-### Details
-- Updated `backend/server.js` to dynamically reflect the `req.header('Origin')` instead of using `Access-Control-Allow-Origin: *`.
-
-### Blockers / Challenges
-- Initially, using the Sonnet model, I struggled to generate the correct dynamic origin function required by the `cors` package when `credentials: true` is set.
-- The user switched me to the **Opus 4.6** model, which correctly identified the specific Express configuration needed to make this work.
-
-### Next Steps
-- Implement the "Dashboard" view now that login works.
+```sh
+python3 ~/.agent-skills/agent-board.py
 ```
+
+## Session and model identity
+
+The same conversation keeps its tag across turns. The model and thinking level can change on each entry. For example, these two commands generate a journal heading and the matching board metadata from the session root.
+
+```sh
+python3 ~/.agent-skills/agent-session.py --harness CX --heading --model "GPT-6.3 Astra" --effort high
+python3 ~/.agent-skills/agent-session.py --harness CX --message --model "GPT-6.3 Astra" --effort high
+```
+
+Replace the examples with current runtime values. The helper formats supplied settings. It cannot verify what a provider ran. Use `unknown` for hidden values. Use CC for Claude Code and AG for Antigravity even when they run the same Claude model. A private local SQLite registry assigns tags per journal path. See [Identity](AGENT-COORDINATION.md#identity) for registration without an environment ID, privacy and fallback behavior.
+
+## Minimal setup without installation
+
+For a project that only needs a journal, put this in the project's instructions.
+
+> Read `agent-actions.md` at the workspace root before doing anything else, even for Q&A. Create it with `# Agent Actions Log` if missing. On long logs, read recent entries and search relevant history. Append consequential changes, decisions, findings, corrections and failed approaches. Explain reversals before changing direction. Skip pure Q&A and routine status checks. Give the time and timezone, harness, full model, thinking level and stable session label on each entry. Use `unknown` for unavailable settings. Summarize the outcome and include changes, blockers and next steps only when useful.
 
 ## Supported Agents
 
 | Agent | Config Directory | Detection |
 |-------|------------------|-----------|
 | Claude Code | `~/.claude/` | `claude` command |
+| Antigravity | `~/.gemini/` | `agy` command or existing directory |
 | Gemini CLI | `~/.gemini/` | `gemini` command |
 | Codex CLI | `~/.codex/` | `codex` command |
 | Aider | `~/.aider/` | `aider` command |
@@ -105,7 +75,7 @@ You can quickly remove the coordination protocol and the optional git workflow f
 curl -fsSL https://raw.githubusercontent.com/dsspiegel/agent-coordination/main/uninstall.sh | bash
 ```
 
-The uninstall script also removes the managed instruction blocks previously added to Codex/Claude/Gemini instruction files.
+The uninstall script also removes the managed instruction blocks previously added to Codex, Claude Code and Antigravity/Gemini instruction files. Project history and the local session registry are preserved.
 
 ## Optional: Configure Development Environment
 
@@ -143,13 +113,6 @@ For CI enforcement, run check mode:
 ```bash
 ./sync-agents-md.sh --repo /path/to/your/repo --check
 ```
-
-## Philosophy
-
-- **Simple**: It's just a markdown file. No databases, no servers, no dependencies.
-- **Tool-agnostic**: Works with any agent that can read instruction files.
-- **Human-readable**: You can read and edit the log too.
-- **Git-friendly**: The log is just a file in your repo — version it like anything else.
 
 ## Contributing
 

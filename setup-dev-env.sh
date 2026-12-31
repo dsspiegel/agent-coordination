@@ -345,7 +345,7 @@ done
 
 # Build ROLES_TEXT
 if [[ "$IMPL_NAME" == "Unassigned" ]]; then
-  IMPL_LINE="- **Implementer: Unassigned** — Any agent may write plans and code. Coordinate in \`agent-actions.md\` to avoid conflicts."
+  IMPL_LINE="- **Implementer: Unassigned** — Any agent may write plans and code. Check for overlapping work before editing."
 else
   IMPL_LINE="- **Implementer: ${IMPL_NAME}** — Writes plans and code. Must NOT review own work. Log \`Ready for Reviewer\` in \`agent-actions.md\` when a PR is ready for review."
 fi
@@ -398,6 +398,8 @@ Always include the branch name and, if applicable, the Pull Request URL in your 
 - Respect existing lockfiles: \`package-lock.json\` → npm, \`yarn.lock\` → yarn, \`pnpm-lock.yaml\` → pnpm, \`bun.lockb\` → bun.
 
 ## Agent Roles & Responsibilities
+
+These defaults yield to explicit user and project assignments.
 ${ROLES_TEXT}
 EOF
 
